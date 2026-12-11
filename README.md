@@ -23,6 +23,9 @@ Many Bluetooth speakers turn themselves off after 5 to 30 minutes of silence, an
 
 Download prebuilt binaries for Windows, macOS (Apple Silicon and Intel), and Linux from the [GitHub Releases](https://github.com/animemoeus/audio-caffein/releases) page.
 
+> [!NOTE]
+> Currently tested on Windows only. macOS and Linux builds have not been tested yet.
+
 ## Build from source
 
 Requires [Rust](https://rustup.rs/) 1.92 or newer.
