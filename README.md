@@ -7,7 +7,7 @@ Many Bluetooth speakers turn themselves off after 5 to 30 minutes of silence, an
 ## Features
 
 - Targets whichever output device is currently active in the OS
-- Native tray icon and menu with Pause/Resume and manual Ping Now
+- Native tray icon and menu with Pause/Resume, Ping Now, and Test Sound (Audible)
 - Selectable intervals (`30s`, `60s`, `2m`, `5m`, `10m`) and signal levels (`-60 dB`, `-48 dB`, `-36 dB`)
 - Single binary with no external runtime or image files
 

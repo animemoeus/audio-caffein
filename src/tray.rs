@@ -24,6 +24,7 @@ const SIGNAL_OPTIONS: &[(i32, &str)] = &[
 pub enum TrayAction {
     ToggleEnabled,
     PingNow,
+    AudibleTest,
     SetInterval(u64),
     SetSignalDb(i32),
     Quit,
@@ -35,6 +36,7 @@ pub struct TrayController {
     device_item: MenuItem,
     toggle_item: MenuItem,
     ping_now_item: MenuItem,
+    audible_test_item: MenuItem,
     quit_item: MenuItem,
     interval_items: Vec<(u64, CheckMenuItem)>,
     signal_items: Vec<(i32, CheckMenuItem)>,
@@ -48,6 +50,7 @@ impl TrayController {
         let device_item = MenuItem::new("Device: Waiting...", false, None);
         let toggle_item = MenuItem::new(toggle_label(config.enabled), true, None);
         let ping_now_item = MenuItem::new("Ping Now", true, None);
+        let audible_test_item = MenuItem::new("Test Sound (Audible)", true, None);
         let quit_item = MenuItem::new("Quit", true, None);
 
         let interval_submenu = Submenu::new("Interval", true);
@@ -76,6 +79,7 @@ impl TrayController {
             &PredefinedMenuItem::separator(),
             &toggle_item,
             &ping_now_item,
+            &audible_test_item,
             &interval_submenu,
             &signal_submenu,
             &PredefinedMenuItem::separator(),
@@ -102,6 +106,7 @@ impl TrayController {
             device_item,
             toggle_item,
             ping_now_item,
+            audible_test_item,
             quit_item,
             interval_items,
             signal_items,
@@ -152,6 +157,9 @@ impl TrayController {
         }
         if id == self.ping_now_item.id() {
             return Some(TrayAction::PingNow);
+        }
+        if id == self.audible_test_item.id() {
+            return Some(TrayAction::AudibleTest);
         }
         if id == self.quit_item.id() {
             return Some(TrayAction::Quit);

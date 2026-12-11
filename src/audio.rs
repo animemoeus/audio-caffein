@@ -120,8 +120,12 @@ where
     Ok(())
 }
 
-/// Opens the current default OS output device, plays a single short pulse, and closes the stream.
-pub fn ping_default_device(config: &Config) -> Result<String, String> {
+pub const AUDIBLE_TEST_FREQ_HZ: f32 = 440.0;
+pub const AUDIBLE_TEST_AMPLITUDE: f32 = 0.125;
+pub const AUDIBLE_TEST_DURATION_MS: u64 = 250;
+
+/// Opens the current default OS output device, plays a single pulse, and closes the stream.
+pub fn ping_with_params(freq_hz: f32, amplitude: f32, duration_ms: u64) -> Result<String, String> {
     let host = cpal::default_host();
     let device = host
         .default_output_device()
@@ -138,26 +142,39 @@ pub fn ping_default_device(config: &Config) -> Result<String, String> {
 
     let pulse = Arc::new(generate_pulse(
         sample_rate,
-        config.freq_hz,
-        config.amplitude(),
-        config.duration_ms,
+        freq_hz,
+        amplitude,
+        duration_ms,
     ));
 
     match sample_format {
-        SampleFormat::F32 => play_stream::<f32>(&device, stream_config, pulse, config.duration_ms)?,
-        SampleFormat::I16 => play_stream::<i16>(&device, stream_config, pulse, config.duration_ms)?,
-        SampleFormat::U16 => play_stream::<u16>(&device, stream_config, pulse, config.duration_ms)?,
-        SampleFormat::I32 => play_stream::<i32>(&device, stream_config, pulse, config.duration_ms)?,
-        SampleFormat::F64 => play_stream::<f64>(&device, stream_config, pulse, config.duration_ms)?,
+        SampleFormat::F32 => play_stream::<f32>(&device, stream_config, pulse, duration_ms)?,
+        SampleFormat::I16 => play_stream::<i16>(&device, stream_config, pulse, duration_ms)?,
+        SampleFormat::U16 => play_stream::<u16>(&device, stream_config, pulse, duration_ms)?,
+        SampleFormat::I32 => play_stream::<i32>(&device, stream_config, pulse, duration_ms)?,
+        SampleFormat::F64 => play_stream::<f64>(&device, stream_config, pulse, duration_ms)?,
         other => return Err(format!("Unsupported sample format: {other}")),
     }
 
     Ok(device_name)
 }
 
+pub fn ping_default_device(config: &Config) -> Result<String, String> {
+    ping_with_params(config.freq_hz, config.amplitude(), config.duration_ms)
+}
+
+pub fn ping_audible_test() -> Result<String, String> {
+    ping_with_params(
+        AUDIBLE_TEST_FREQ_HZ,
+        AUDIBLE_TEST_AMPLITUDE,
+        AUDIBLE_TEST_DURATION_MS,
+    )
+}
+
 struct WorkerState {
     config: Config,
     ping_now: bool,
+    test_tone: bool,
     config_changed: bool,
     shutdown: bool,
 }
@@ -177,6 +194,7 @@ impl AudioWorker {
             Mutex::new(WorkerState {
                 config: initial_config,
                 ping_now: ping_on_boot,
+                test_tone: false,
                 config_changed: false,
                 shutdown: false,
             }),
@@ -193,6 +211,21 @@ impl AudioWorker {
                 loop {
                     if guard.shutdown {
                         break;
+                    }
+
+                    if guard.test_tone {
+                        guard.test_tone = false;
+                        guard.config_changed = false;
+                        drop(guard);
+
+                        let event = match ping_audible_test() {
+                            Ok(device) => AudioEvent::PingSucceeded { device },
+                            Err(error) => AudioEvent::PingFailed { error },
+                        };
+                        on_event(event);
+
+                        guard = lock.lock().expect("audio worker mutex poisoned");
+                        continue;
                     }
 
                     if guard.ping_now {
@@ -267,6 +300,14 @@ impl AudioWorker {
         }
     }
 
+    pub fn test_tone(&self) {
+        let (lock, cvar) = &*self.shared;
+        if let Ok(mut guard) = lock.lock() {
+            guard.test_tone = true;
+            cvar.notify_one();
+        }
+    }
+
     pub fn shutdown(&mut self) {
         let (lock, cvar) = &*self.shared;
         if let Ok(mut guard) = lock.lock() {
@@ -304,5 +345,21 @@ mod tests {
         let peak = pulse.iter().fold(0.0_f32, |m, &s| m.max(s.abs()));
         assert!(peak <= amp + 1e-6);
         assert!(peak > amp * 0.5);
+    }
+
+    #[test]
+    fn audible_test_pulse_has_expected_envelope_and_level() {
+        let pulse = generate_pulse(
+            48_000,
+            AUDIBLE_TEST_FREQ_HZ,
+            AUDIBLE_TEST_AMPLITUDE,
+            AUDIBLE_TEST_DURATION_MS,
+        );
+        assert_eq!(pulse.len(), 12_000);
+        assert!(pulse[0].abs() < 1e-7);
+        assert!(pulse[pulse.len() - 1].abs() < 1e-5);
+        let peak = pulse.iter().fold(0.0_f32, |m, &s| m.max(s.abs()));
+        assert!(peak <= AUDIBLE_TEST_AMPLITUDE + 1e-6);
+        assert!(peak > AUDIBLE_TEST_AMPLITUDE * 0.8);
     }
 }

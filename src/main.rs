@@ -70,6 +70,11 @@ impl App {
                     worker.ping_now();
                 }
             }
+            TrayAction::AudibleTest => {
+                if let Some(worker) = &self.worker {
+                    worker.test_tone();
+                }
+            }
             TrayAction::SetInterval(secs) => {
                 if self.config.interval_secs != secs {
                     self.config.interval_secs = secs;
