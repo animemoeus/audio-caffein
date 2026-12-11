@@ -8,6 +8,9 @@ Many Bluetooth speakers turn themselves off after 5 to 30 minutes of silence, an
   <img src="media/tray-menu.webp" alt="Audio Caffein system tray menu" width="360">
   <img src="media/20261211_151815.webp" alt="Eggel Bluetooth speaker kept awake by Audio Caffein" width="320">
 </p>
+<p>
+  <img src="media/resource-usage.webp" alt="Audio Caffein Task Manager resource usage (3.9 MB RAM, 0.1% CPU)" width="684">
+</p>
 
 ## Features
 
