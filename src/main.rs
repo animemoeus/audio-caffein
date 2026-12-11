@@ -8,6 +8,7 @@ mod tray;
 use std::sync::Arc;
 
 use tray_icon::menu::MenuEvent;
+use tray_icon::{MouseButtonState, TrayIconEvent};
 use winit::application::ApplicationHandler;
 use winit::event::{StartCause, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
@@ -21,6 +22,7 @@ use crate::tray::{TrayAction, TrayController};
 enum AppEvent {
     Menu(MenuEvent),
     Audio(AudioEvent),
+    RefreshDevice,
 }
 
 struct App {
@@ -45,7 +47,10 @@ impl App {
     fn init_runtime(&mut self) {
         if self.tray.is_none() {
             match TrayController::new(&self.config) {
-                Ok(tray) => self.tray = Some(tray),
+                Ok(tray) => {
+                    self.tray = Some(tray);
+                    self.refresh_device();
+                }
                 Err(err) => eprintln!("Tray init error: {err}"),
             }
         }
@@ -56,6 +61,27 @@ impl App {
                 let _ = proxy.send_event(AppEvent::Audio(event));
             });
             self.worker = Some(worker);
+        }
+    }
+
+    fn refresh_device(&mut self) {
+        match audio::current_default_device_name() {
+            Ok(device) => {
+                if self.last_device.as_deref() != Some(device.as_str()) {
+                    self.last_device = Some(device.clone());
+                    if let Some(tray) = &self.tray {
+                        tray.set_last_ping_ok(&self.config, &device);
+                    }
+                }
+            }
+            Err(error) => {
+                if self.last_device.as_deref() != Some(error.as_str()) {
+                    self.last_device = Some(error.clone());
+                    if let Some(tray) = &self.tray {
+                        tray.set_last_ping_err(&self.config, &error);
+                    }
+                }
+            }
         }
     }
 
@@ -142,6 +168,7 @@ impl ApplicationHandler<AppEvent> for App {
                     }
                 }
             },
+            AppEvent::RefreshDevice => self.refresh_device(),
         }
     }
 
@@ -172,6 +199,18 @@ fn main() {
     MenuEvent::set_event_handler(Some(Arc::new(move |event| {
         let _ = proxy.send_event(AppEvent::Menu(event));
     })));
+
+    let tray_proxy = event_loop.create_proxy();
+    TrayIconEvent::set_event_handler(Some(move |event| match event {
+        TrayIconEvent::Enter { .. }
+        | TrayIconEvent::Click {
+            button_state: MouseButtonState::Down,
+            ..
+        } => {
+            let _ = tray_proxy.send_event(AppEvent::RefreshDevice);
+        }
+        _ => {}
+    }));
 
     let config = Config::load();
     let mut app = App::new(config, event_loop.create_proxy());

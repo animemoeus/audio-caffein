@@ -124,6 +124,14 @@ pub const AUDIBLE_TEST_FREQ_HZ: f32 = 440.0;
 pub const AUDIBLE_TEST_AMPLITUDE: f32 = 0.125;
 pub const AUDIBLE_TEST_DURATION_MS: u64 = 250;
 
+pub fn current_default_device_name() -> Result<String, String> {
+    let host = cpal::default_host();
+    let device = host
+        .default_output_device()
+        .ok_or_else(|| "No default output device".to_string())?;
+    Ok(device.to_string())
+}
+
 /// Opens the current default OS output device, plays a single pulse, and closes the stream.
 pub fn ping_with_params(freq_hz: f32, amplitude: f32, duration_ms: u64) -> Result<String, String> {
     let host = cpal::default_host();
