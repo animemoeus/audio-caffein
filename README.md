@@ -4,6 +4,10 @@ Tiny system tray utility for Windows, macOS, and Linux that prevents Bluetooth s
 
 Many Bluetooth speakers turn themselves off after 5 to 30 minutes of silence, and some ignore pure zero-sample streams. Audio Caffein sleeps between intervals at near-zero CPU, then opens the active OS default output device, plays a 200 ms low-frequency sine pulse at -60 dB with smooth fade-in and fade-out, and closes the stream right away.
 
+<p>
+  <img src="media/20261211_151815.webp" alt="Eggel Bluetooth speaker kept awake by Audio Caffein" width="420">
+</p>
+
 ## Features
 
 - Targets whichever output device is currently active in the OS
