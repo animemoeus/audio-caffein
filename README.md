@@ -28,8 +28,6 @@ Download prebuilt binaries for Windows, macOS (Apple Silicon and Intel), and Lin
 
 ## Build from source
 
-Requires [Rust](https://rustup.rs/) 1.92 or newer.
-
 ### Windows and macOS
 
 ```sh
